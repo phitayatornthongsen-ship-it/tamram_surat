@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คำนวณบิล ไทยช่วยไทย พลัส - ร้านตำแรด สาขาเมืองสุราษฎร์</title>
+    
+    <!-- นำเข้า Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- นำเข้า Font 'Prompt' ภาษาไทย -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- นำเข้า Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- กำหนดค่าสี Theme สีแดง (Red) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        thaired: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            300: '#fca5a5',
+                            400: '#f87171',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* ซ่อนลูกศรใน input type number */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        .transition-all-fast {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        /* Custom scrollbar สำหรับรายการคนจำนวนมาก */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #fca5a5; 
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #ef4444; 
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-thaired-300 via-thaired-100 to-thaired-400 min-h-screen text-gray-800 antialiased p-4 md:p-8 flex flex-col items-center">
+
+    <main class="w-full max-w-md my-auto">
+        
+        <!-- Header -->
+        <div class="text-center mb-6">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-white shadow-lg mb-3 text-thaired-600">
+                <i class="ph ph-calculator text-3xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-thaired-900 drop-shadow-sm">ไทยช่วยไทย พลัส <span class="text-thaired-600">(60/40)</span></h1>
+            <p class="text-thaired-800 text-sm mt-1 font-medium bg-white/50 inline-block px-3 py-1 rounded-full border border-white/60">ระบบคำนวณแยกสิทธิรายคนแบบละเอียด</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="glass-card rounded-3xl p-6 border border-white relative overflow-hidden">
+            <!-- Decoration -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 bg-thaired-100 rounded-full blur-2xl opacity-60 pointer-events-none"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-thaired-200 rounded-full blur-2xl opacity-60 pointer-events-none"></div>
+            
+            <div class="relative z-10">
+                <!-- Section 1: ยอดบิลรวม -->
+                <div class="mb-6">
+                    <label for="totalBill" class="block text-sm font-semibold text-gray-600 mb-2">ยอดบิลรวมทั้งหมด (บาท)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <i class="ph ph-receipt text-xl text-gray-400"></i>
+                        </div>
+                        <input type="number" id="totalBill" placeholder="0" min="0" step="1" 
+                            class="w-full pl-12 pr-4 py-4 text-3xl font-bold text-right text-thaired-700 bg-gray-50 border-2 border-gray-200 rounded-2xl focus:outline-none focus:border-thaired-500 focus:ring-2 focus:ring-thaired-200 transition-all-fast shadow-inner"
+                            oninput="calculateBill()">
+                    </div>
+                </div>
+
+                <!-- Section 2: เลือกรูปแบบการจ่าย -->
+                <div class="mb-5">
+                    <label class="block text-sm font-semibold text-gray-600 mb-2">รูปแบบการสแกนจ่าย</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="splitMode" value="single" class="peer sr-only" checked onchange="toggleSplitMode()">
+                            <div class="text-center p-3 rounded-xl border-2 border-gray-200 bg-gray-50 text-gray-500 font-medium peer-checked:border-thaired-500 peer-checked:bg-thaired-50 peer-checked:text-thaired-700 transition-all-fast hover:bg-gray-100">
+                                <i class="ph ph-user block text-2xl mb-1"></i>
+                                จ่ายคนเดียว
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="splitMode" value="multi" class="peer sr-only" onchange="toggleSplitMode()">
+                            <div class="text-center p-3 rounded-xl border-2 border-gray-200 bg-gray-50 text-gray-500 font-medium peer-checked:border-thaired-500 peer-checked:bg-thaired-50 peer-checked:text-thaired-700 transition-all-fast hover:bg-gray-100">
+                                <i class="ph ph-users block text-2xl mb-1"></i>
+                                หารเท่ากัน
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Section 3: จำนวนคน (แสดงเมื่อเลือกหารเท่ากัน) -->
+                <div id="numPeopleContainer" class="mb-5 hidden transition-all-fast">
+                    <label for="numPeople" class="block text-sm font-semibold text-gray-600 mb-2">จำนวนคน (คน)</label>
+                    <div class="flex items-center shadow-sm rounded-xl">
+                        <button type="button" onclick="adjustPeople(-1)" class="w-12 h-12 flex justify-center items-center rounded-l-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-xl border border-gray-200 transition-all-fast">-</button>
+                        <input type="number" id="numPeople" value="2" min="2" max="50" readonly
+                            class="w-full h-12 text-center text-xl font-bold border-y border-gray-200 bg-white focus:outline-none cursor-default">
+                        <button type="button" onclick="adjustPeople(1)" class="w-12 h-12 flex justify-center items-center rounded-r-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-xl border border-gray-200 transition-all-fast">+</button>
+                    </div>
+                </div>
+
+                <!-- Section 4: ระบุสิทธิคงเหลือแต่ละคน -->
+                <div class="mb-6 bg-gray-50/80 p-4 rounded-2xl border border-gray-200 shadow-inner">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3 flex items-center justify-between">
+                        <span><i class="ph-fill ph-wallet text-thaired-500 mr-1"></i> สิทธิรัฐคงเหลือของแต่ละคน</span>
+                        <span class="text-xs font-normal text-gray-500 bg-white px-2 py-1 rounded-md border border-gray-200">สูงสุด 200 บ./วัน</span>
+                    </label>
+                    
+                    <!-- กล่องใส่ Input สิทธิคงเหลือ -->
+                    <div id="quotaInputsContainer" class="space-y-2 max-h-48 overflow-y-auto custom-scroll pr-1">
+                        <!-- จะถูกสร้างอัตโนมัติด้วย JavaScript -->
+                    </div>
+                </div>
+
+                <hr class="border-gray-200 border-dashed my-5">
+
+                <!-- สรุปผลลัพธ์รวม (ให้แคชเชียร์ดู) -->
+                <div class="space-y-3">
+                    <h3 class="font-bold text-gray-800 flex items-center"><i class="ph-fill ph-check-circle text-thaired-500 mr-2 text-xl"></i> สรุปยอดรวมทั้งโต๊ะ</h3>
+                    
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-600">มูลค่าบิลรวม:</span>
+                        <span id="displayTotal" class="font-semibold text-gray-800">0.00 ฿</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm text-green-600">
+                        <span>รัฐช่วยจ่ายรวมทั้งหมด:</span>
+                        <span id="displayGovTotal" class="font-semibold">-0.00 ฿</span>
+                    </div>
+                    
+                    <!-- ยอดที่ต้องสแกนจ่ายจริง (รวมทั้งหมด) -->
+                    <div class="p-4 bg-thaired-50 rounded-2xl border border-thaired-200 mt-3 relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-16 h-16 bg-thaired-500 opacity-10 rounded-bl-full"></div>
+                        <div class="flex justify-between items-center relative z-10">
+                            <span class="font-bold text-thaired-900 text-sm md:text-base">ลูกค้าจ่ายรวมทั้งหมด:</span>
+                            <span id="displayUserTotal" class="text-2xl md:text-3xl font-bold text-thaired-600">0.00 ฿</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- สรุปสิ่งที่แต่ละคนต้องจ่าย (แสดงเมื่อเลือกหลายคน) -->
+                <div id="perPersonResultContainer" class="mt-6 pt-5 border-t border-dashed border-gray-300 hidden">
+                    <h3 class="font-bold text-gray-800 flex items-center mb-3"><i class="ph-fill ph-users-three text-thaired-500 mr-2 text-xl"></i> แจกแจงสิ่งที่แต่ละคนต้องสแกนจ่าย</h3>
+                    
+                    <div id="perPersonResultList" class="space-y-3 max-h-64 overflow-y-auto custom-scroll pr-1">
+                        <!-- จะถูกสร้างอัตโนมัติด้วย JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Footer / Credits -->
+        <div class="mt-8 text-center bg-white/40 p-4 rounded-2xl backdrop-blur-sm border border-white/50 shadow-sm">
+            <p class="text-thaired-800 text-sm font-medium mb-1">✨ พัฒนาเพื่อบริการลูกค้าคนพิเศษของเรา ✨</p>
+            <p class="text-thaired-900 text-lg font-bold tracking-wide flex items-center justify-center">
+                <i class="ph-fill ph-storefront mr-2 text-xl"></i> ร้านตำแรด สาขาเมืองสุราษฎร์
+            </p>
+        </div>
+
+    </main>
+
+    <!-- Javascript Logic -->
+    <script>
+        let quotas = [200]; // Array เก็บค่าสิทธิคงเหลือของแต่ละคน
+
+        // ฟังก์ชันฟอร์แมตตัวเลข
+        function formatMoney(amount) {
+            return Number(amount).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // สลับโหมดการจ่าย
+        function toggleSplitMode() {
+            const splitMode = document.querySelector('input[name="splitMode"]:checked').value;
+            const numPeopleContainer = document.getElementById('numPeopleContainer');
+
+            if (splitMode === 'multi') {
+                numPeopleContainer.classList.remove('hidden');
+            } else {
+                numPeopleContainer.classList.add('hidden');
+                document.getElementById('numPeople').value = 1; 
+            }
+            renderQuotaInputs();
+        }
+
+        // ปุ่มเพิ่ม/ลดจำนวนคน
+        function adjustPeople(change) {
+            const input = document.getElementById('numPeople');
+            let currentVal = parseInt(input.value) || 2;
+            let newVal = currentVal + change;
+            if (newVal < 2) newVal = 2; 
+            if (newVal > 50) newVal = 50; // จำกัดสูงสุด 50 คนป้องกัน UI ล้น
+            input.value = newVal;
+            renderQuotaInputs();
+        }
+
+        // สร้างช่องกรอกสิทธิคงเหลือตามจำนวนคน
+        function renderQuotaInputs() {
+            const splitMode = document.querySelector('input[name="splitMode"]:checked').value;
+            const numPeople = splitMode === 'multi' ? (parseInt(document.getElementById('numPeople').value) || 2) : 1;
+            const container = document.getElementById('quotaInputsContainer');
+            
+            container.innerHTML = '';
+
+            // ปรับขนาด Array ให้เท่ากับจำนวนคน
+            while (quotas.length < numPeople) quotas.push(200); // คนใหม่ตั้งค่าเริ่มต้นที่ 200
+            if (quotas.length > numPeople) quotas = quotas.slice(0, numPeople);
+
+            for(let i=0; i<numPeople; i++) {
+                const labelName = numPeople === 1 ? 'สิทธิรัฐของคุณ (บาท)' : `สิทธิคงเหลือ คนที่ ${i+1}`;
+                
+                const html = `
+                    <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-gray-200 shadow-sm hover:border-thaired-300 transition-all-fast">
+                        <label class="text-sm font-semibold text-gray-700 w-1/2 ml-1 truncate" title="${labelName}">${labelName}</label>
+                        <div class="relative w-1/2">
+                            <input type="number" min="0" max="200" step="1" value="${quotas[i]}" 
+                                class="w-full py-1.5 px-3 text-right text-lg font-bold text-thaired-600 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-thaired-500 focus:ring-2 focus:ring-thaired-200 transition-all-fast"
+                                oninput="updateQuota(${i}, this.value)"
+                                onfocus="this.select()">
+                            <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm pointer-events-none opacity-0">฿</span>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            }
+            calculateBill();
+        }
+
+        // อัปเดตค่าสิทธิเมื่อพิมพ์แก้ไข
+        function updateQuota(index, value) {
+            let val = parseFloat(value);
+            if (isNaN(val) || val < 0) val = 0;
+            if (val > 200) val = 200; // ล็อกไม่ให้เกิน 200 ตามสิทธิสูงสุดต่อวัน
+            quotas[index] = val;
+            calculateBill();
+        }
+
+        // หัวใจหลัก: ฟังก์ชันคำนวณเงินแบบแยกรายคน
+        function calculateBill() {
+            const totalBillInput = document.getElementById('totalBill').value;
+            const totalBill = parseFloat(totalBillInput) || 0;
+            const numPeople = quotas.length;
+            
+            // หารยอดบิลเท่าๆ กัน
+            const basePerPerson = totalBill / numPeople;
+            
+            let totalGovPays = 0;
+            let totalUserPays = 0;
+            const perPersonResults = [];
+
+            // คำนวณทีละคน เพราะสิทธิคงเหลือแต่ละคนอาจไม่เท่ากัน
+            for(let i=0; i<numPeople; i++) {
+                let idealGov = basePerPerson * 0.60;
+                // รัฐจ่ายสูงสุดไม่เกินสิทธิที่เหลืออยู่ของคนนั้น และไม่เกิน 200 บาท
+                let actualGov = Math.min(idealGov, 200, quotas[i]);
+                let actualUser = basePerPerson - actualGov;
+
+                totalGovPays += actualGov;
+                totalUserPays += actualUser;
+
+                perPersonResults.push({
+                    id: i + 1,
+                    baseBill: basePerPerson,
+                    govPays: actualGov,
+                    userPays: actualUser,
+                    quotaLeft: quotas[i]
+                });
+            }
+
+            // อัปเดต UI ยอดรวม
+            document.getElementById('displayTotal').innerText = formatMoney(totalBill) + ' ฿';
+            document.getElementById('displayGovTotal').innerText = '-' + formatMoney(totalGovPays) + ' ฿';
+            document.getElementById('displayUserTotal').innerText = formatMoney(totalUserPays) + ' ฿';
+
+            // อัปเดต UI รายคน (ถ้ามีการหาร)
+            const resultContainer = document.getElementById('perPersonResultContainer');
+            const resultList = document.getElementById('perPersonResultList');
+            resultList.innerHTML = '';
+
+            if (numPeople > 1 && totalBill > 0) {
+                resultContainer.classList.remove('hidden');
+                
+                perPersonResults.forEach(person => {
+                    const html = `
+                        <div class="bg-white p-3.5 rounded-xl border-l-4 border-l-thaired-500 shadow-sm border border-gray-100">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="font-bold text-thaired-900 text-sm">👤 คนที่ ${person.id}</span>
+                                <span class="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">ยอดตั้งต้น ${formatMoney(person.baseBill)} ฿</span>
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-green-600 mb-2 pb-2 border-b border-gray-100">
+                                <span>รัฐช่วย (จากสิทธิที่มี ${formatMoney(person.quotaLeft)})</span>
+                                <span class="font-medium">-${formatMoney(person.govPays)} ฿</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-gray-700 text-sm">ต้องสแกนจ่ายจริง</span>
+                                <span class="text-xl font-black text-thaired-600">${formatMoney(person.userPays)} ฿</span>
+                            </div>
+                        </div>
+                    `;
+                    resultList.insertAdjacentHTML('beforeend', html);
+                });
+            } else {
+                resultContainer.classList.add('hidden');
+            }
+        }
+
+        // เริ่มต้นการทำงานตอนเปิดหน้าเว็บ
+        renderQuotaInputs();
+    </script>
+</body>
+</html>
